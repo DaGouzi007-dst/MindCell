@@ -609,7 +609,14 @@ class MindCellV72LM(nn.Module):
         return sum(t.numel() * t.element_size() for lc in cache["layers"] for t in lc.values())
 
 
-def build_mindcell_v72(tier: str = "50m", use_triton: bool = True, triton_chunk_size: Optional[int] = None) -> MindCellV72LM:
+def build_mindcell_v72(
+    tier: str = "50m",
+    use_triton: bool = True,
+    triton_chunk_size: Optional[int] = None,
+    s_init: Optional[float] = None,
+    s_mul: Optional[float] = None,
+    sphere_alpha_init: Optional[float] = None,
+) -> MindCellV72LM:
     tier = tier.lower()
     # C=64 optimal for 125m (dv=32); C=32 optimal for 50m and 350m (dv=64 fits cleanly in SRAM without register spill!)
     cs = (64 if tier == "125m" else 32) if triton_chunk_size is None else int(triton_chunk_size)
@@ -633,7 +640,37 @@ def build_mindcell_v72(tier: str = "50m", use_triton: bool = True, triton_chunk_
         )
     else:
         raise ValueError(f"Unknown tier={tier}")
+    if s_init is not None:
+        cfg.s_init = float(s_init)
+    if s_mul is not None:
+        cfg.s_mul = float(s_mul)
+    if sphere_alpha_init is not None:
+        cfg.sphere_alpha_init = float(sphere_alpha_init)
     return MindCellV72LM(cfg)
+
+
+def load_mindcell_checkpoint(
+    ckpt_path: str | Path,
+    tier: Optional[str] = None,
+    device: str = "cuda",
+    use_triton: Optional[bool] = None,
+) -> MindCellV72LM:
+    """Load a released MindCell checkpoint with exact hyperspherical hparams restored (strict=True)."""
+    raw = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    hp = raw.get("hparams", {}) if isinstance(raw, dict) else {}
+    resolved_tier = tier or (raw.get("tier") if isinstance(raw, dict) else None) or "350m"
+    triton_flag = (device.startswith("cuda") and torch.cuda.is_available()) if use_triton is None else use_triton
+    alpha_val = hp.get("sphere_alpha", hp.get("sphere_alpha_init"))
+    model = build_mindcell_v72(
+        resolved_tier,
+        use_triton=triton_flag,
+        s_init=hp.get("s_init"),
+        s_mul=hp.get("s_mul"),
+        sphere_alpha_init=alpha_val,
+    ).to(device)
+    sd = raw["state_dict"] if isinstance(raw, dict) and "state_dict" in raw else raw
+    model.load_state_dict(sd, strict=True)
+    return model.eval()
 
 
 if __name__ == "__main__":

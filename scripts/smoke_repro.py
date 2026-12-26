@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone Clean-Environment Verification & Reproduction Smoke Script for MindCell v7.2.
+Standalone Clean-Environment Verification & Reproduction Smoke Script for MindCell.
 
 Checks:
   1. Exact parameter counts for 50M / 125M / 350M canonical tiers;
@@ -25,35 +25,38 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from mindcell import build_mindcell_v72
+from mindcell import build_mindcell, load_mindcell_checkpoint
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="MindCell v7.2 Standalone Verification Suite")
+    ap = argparse.ArgumentParser(description="MindCell Standalone Verification Suite")
     ap.add_argument("--tier", choices=["50m", "125m", "350m"], default="50m")
     ap.add_argument("--ckpt", type=Path, default=None, help="Optional checkpoint .pt to verify strict=True loading")
     ap.add_argument("--skip-train", action="store_true")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"=== MindCell v7.2 Standalone Verification ({device}) ===", flush=True)
+    print(f"=== MindCell Standalone Verification ({device}) ===", flush=True)
 
     # 1. Canonical parameter table
     print("\n[1/5] Parameter Counts:", flush=True)
     for t in ("50m", "125m", "350m"):
-        m_cpu = build_mindcell_v72(t, use_triton=False)
+        m_cpu = build_mindcell(t, use_triton=False)
         p = m_cpu.param_count()
         print(f"  tier={t:4s} | total_unique={p['total_unique']:11,d} | non_emb={p['non_emb']:10,d}", flush=True)
         del m_cpu
 
-    # 2. Build active tier (or load checkpoint strictly)
+    # 2. Build active tier (or load checkpoint strictly with exact hparams restored)
     torch.manual_seed(2026)
-    model = build_mindcell_v72(args.tier, use_triton=(device == "cuda")).to(device)
     if args.ckpt is not None:
-        raw = torch.load(args.ckpt, map_location="cpu", weights_only=False)
-        sd = raw["state_dict"] if isinstance(raw, dict) and "state_dict" in raw else raw
-        model.load_state_dict(sd, strict=True)
-        print(f"\n[CKPT] Loaded {args.ckpt.name} with strict=True OK!", flush=True)
+        model = load_mindcell_checkpoint(args.ckpt, tier=args.tier, device=device, use_triton=(device == "cuda"))
+        print(
+            f"\n[CKPT] Loaded {args.ckpt.name} with strict=True OK! "
+            f"(s_init={model.cfg.s_init}, s_mul={model.cfg.s_mul}, alpha_init={model.cfg.sphere_alpha_init})",
+            flush=True,
+        )
+    else:
+        model = build_mindcell(args.tier, use_triton=(device == "cuda")).to(device)
 
     # 3. Causal zero-leak + chunked prefill + streaming step parity
     print("\n[2/5] Causal Zero-Leak & Chunk/Step Parity:", flush=True)
