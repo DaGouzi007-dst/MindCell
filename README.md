@@ -110,13 +110,17 @@ All 5 **frozen trained** 350M checkpoints benchmarked on real FineWeb-Edu text w
 ## Quick Start & Reproduction
 
 ```bash
-pip install -r requirements.txt
+# 1. Clone repository & install dependencies
+git clone https://github.com/DaGouzi007-dst/MindCell.git
+cd MindCell
+pip install -r requirements.txt huggingface_hub
 
-# 1. Standalone self-test (causal zero-leak, chunk/step parity, 1K->16K O(1) state, training smoke)
+# 2. Standalone self-test (causal zero-leak, chunk/step parity, 1K->16K O(1) state, training smoke)
 python scripts/smoke_repro.py --tier 50m
 
-# 2. Verify a frozen 350M checkpoint (strict=True)
-python scripts/smoke_repro.py --tier 350m --ckpt /path/to/p23_350m_mindcell_v72_tok1000M_s2026.pt --skip-train
+# 3. Auto-download the pretrained 350M checkpoint from Hugging Face & verify (strict=True)
+CKPT=$(python -c "from huggingface_hub import hf_hub_download; print(hf_hub_download('Tifei/MindCell-350M', 'p23_350m_mindcell_v72_tok1000M_s2026.pt'))")
+python scripts/smoke_repro.py --tier 350m --ckpt "$CKPT" --skip-train
 ```
 
 ## License
