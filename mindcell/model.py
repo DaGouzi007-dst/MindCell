@@ -103,6 +103,8 @@ class MindCellV72Config:
     assoc_beta_scale: float = 2.0
     hgb_rank: int = 656
     sphere_alpha_init: float = 0.15
+    s_init: float = 12.0
+    s_mul: float = 16.0
     use_qk_norm: bool = True
     fp32_stream_state: bool = True
     use_triton: bool = True
@@ -428,8 +430,8 @@ class MindCellV72LM(nn.Module):
         self.tok_emb = nn.Embedding(cfg.vocab_size, cfg.d_model)
         self.blocks = nn.ModuleList([MindCellBlockV72(cfg, i) for i in range(cfg.n_layers)])
 
-        self._s_init = 12.0
-        self._s_mul = 16.0
+        self._s_init = float(cfg.s_init)
+        self._s_mul = float(cfg.s_mul)
         self.logit_scale = nn.Parameter(torch.zeros((1,)))
 
         nn.init.normal_(self.tok_emb.weight, 0.0, 1.0 / math.sqrt(float(cfg.d_model)))
