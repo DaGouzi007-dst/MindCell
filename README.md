@@ -2,7 +2,7 @@
 
 **Unifying Local Attention and Associative Memory in a Single Hyperspherical Residual Block**
 
-> **Pretrained Checkpoints (350M Base & 125M Chat-SFT)**: [huggingface.co/Tifei/MindCell-v7.2-350M](https://huggingface.co/Tifei/MindCell-v7.2-350M)
+> **Pretrained Checkpoints (350M Base & 125M Chat-SFT)**: [huggingface.co/Tifei/MindCell-350M](https://huggingface.co/Tifei/MindCell-350M)
 
 MindCell replaces the standard two-sublayer Transformer block (`Attention + SwiGLU FFN`, `O(L)` KV cache, `ShortConv1d`, `SiLU`/`GELU`) with a **single homogeneous residual block on the unit L2 hypersphere**:
 
