@@ -8,3 +8,6 @@ __all__ = [
     "MindCellV72LM",
     "build_mindcell_v72",
 ]
+
+# Clean public alias (100% identical to MindCellV72LM)
+MindCellLM = MindCellV72LM
