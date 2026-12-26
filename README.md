@@ -4,12 +4,12 @@
 
 > **Pretrained Checkpoints (350M Base & 125M Chat-SFT)**: [huggingface.co/Tifei/MindCell-v7.2-350M](https://huggingface.co/Tifei/MindCell-v7.2-350M)
 
-MindCell v7.2 replaces the standard two-sublayer Transformer block (`Attention + SwiGLU FFN`, $O(L)$ KV cache, `ShortConv1d`, `SiLU`/`GELU`) with a **single homogeneous residual block on the unit $L_2$ hypersphere**:
+MindCell v7.2 replaces the standard two-sublayer Transformer block (`Attention + SwiGLU FFN`, `O(L)` KV cache, `ShortConv1d`, `SiLU`/`GELU`) with a **single homogeneous residual block on the unit L2 hypersphere**:
 
-1. **No Separate FFN Sublayer & No `ShortConv1d`**: Every layer applies one normalized channel-wise hyperspherical residual update combining local sliding-window attention (`W = 32`), an $O(1)$ read-before-write Householder WY-Delta associative state (`S`, tied Q/K with `shift=1` transition binding), and a trilinear mixing core (`u * v * (1 + d_g)`).
-2. **No `ReLU` / `GELU` / `SiLU` in the Mixing Core**: Channel mixing uses a pure cubic trilinear product (no elementwise activation functions in the mixing core; nonlinearities are strictly structural: `W=32` local softmax, scalar write/decay gates, content-and-readout-energy joint gating, and unit-sphere $L_2$ normalization).
-3. **Custom Hardware-Friendly Triton Kernels**: Chunkwise WY-Delta recurrence (`wy_delta_read_first_triton`), fused $O(T \cdot W)$ local window attention, fused normalized channel-wise hyperspherical update, fused trilinear elementwise product (linear projections via GEMM), and Liger-style chunked cosine cross-entropy (5 backbone `torch.library.custom_op`s + autograd-wrapped chunked CE).
-4. **Constant $O(1)$ Per-Sequence Persistent State (`9.09 MiB` at 350M)**: Streams cleanly to `64K` tokens on a single consumer laptop GPU (`RTX 4060 8GB`, `1,221 MB` peak VRAM; model weights, shared RoPE tables, and workspace accounted separately) and exhibits **3×–4× larger surgical $S$-only causal long-context memory utilization** than matched-kernel pure `Gated DeltaNet`.
+1. **No Separate FFN Sublayer & No `ShortConv1d`**: Every layer applies one normalized channel-wise hyperspherical residual update combining local sliding-window attention (`W = 32`), an `O(1)` read-before-write Householder WY-Delta associative state (`S`, tied Q/K with `shift=1` transition binding), and a trilinear mixing core (`u * v * (1 + d_g)`).
+2. **No `ReLU` / `GELU` / `SiLU` in the Mixing Core**: Channel mixing uses a pure cubic trilinear product (no elementwise activation functions in the mixing core; nonlinearities are strictly structural: `W=32` local softmax, scalar write/decay gates, content-and-readout-energy joint gating, and unit-sphere L2 normalization).
+3. **Custom Hardware-Friendly Triton Kernels**: Chunkwise WY-Delta recurrence (`wy_delta_read_first_triton`), fused `O(T·W)` local window attention, fused normalized channel-wise hyperspherical update, fused trilinear elementwise product (linear projections via GEMM), and Liger-style chunked cosine cross-entropy (5 backbone `torch.library.custom_op`s + autograd-wrapped chunked CE).
+4. **Constant `O(1)` Per-Sequence Persistent State (`9.09 MiB` at 350M)**: Streams cleanly to `64K` tokens on a single consumer laptop GPU (`RTX 4060 8GB`, `1,221 MB` peak VRAM; model weights, shared RoPE tables, and workspace accounted separately) and exhibits **3×–4× larger surgical `S`-only causal long-context memory utilization** than matched-kernel pure `Gated DeltaNet`.
 
 ---
 
@@ -23,7 +23,7 @@ All five `350M` models share the exact same GPT-2 BPE tokenizer (`50,304` padded
 
 | Model (`~353M` params) | Architecture Type | Val4 PPL ↓ | **Indep. 4-Dom (444 / 410 strict)** ↓ | Val `8K` PPL ↓ (`G_ctx`) | **Indep. `8K` (28 docs, 0 overlap)** ↓ | Train Speed (5090) |
 |---|---|---:|---:|---:|---:|---:|
-| **`MindCell v7.2` (Ours)** | 1-sublayer, no sep. FFN, $O(1)$ | `8.537` | **`10.353`** / **`10.264`** | **`22.00`** (**`+26.0`**) | **`26.645`** *(**#1 of 5**)* | **`52,040 tok/s`** |
+| **`MindCell v7.2` (Ours)** | 1-sublayer, no sep. FFN, `O(1)` | `8.537` | **`10.353`** / **`10.264`** | **`22.00`** (**`+26.0`**) | **`26.645`** *(**#1 of 5**)* | **`52,040 tok/s`** |
 | `Gated DeltaNet (Pure, Matched-Kernel)` | 2-sublayer, `d_ff=2880` SwiGLU, no SWA | `8.494` | `10.390` / `10.284` | `22.72` (`+5.4`) | `27.577` | `48,130 tok/s` |
 | `nGPT-Llama` (Local Variant) | 2-sublayer Full Attn + Hypersphere + SwiGLU | **`8.326`** | **`10.068`** / **`9.967`** | `28.99` (`2K: 21.60`) | `34.139` (`2K: 26.312`) | `52,106 tok/s` |
 | `Modern Llama` (QK-Norm) | 2-sublayer Full Attn + RoPE + SwiGLU | `8.779` | `10.584` / `10.446` | `35.06` (`-429.0`) | `40.919` | `53,390 tok/s` |
@@ -32,7 +32,7 @@ All five `350M` models share the exact same GPT-2 BPE tokenizer (`50,304` padded
 - **Main-Table-Consistent Paired Bootstrap 95% CIs (`rival − MindCell`, `> 0` = MindCell better; token-weighted within domain, equal across 4 domains, 10,000 resamples)**:
   - Indep. 4-Domain (444 docs / 410 strict `stride=1` deduped sensitivity subset): vs `Modern Llama` **`+22.12 [+16.49, +28.17]`** / **`+17.62 [+10.48, +26.22] mnat/tok`**; vs `GDN+SWA` **`+53.93 [+47.98, +59.75]`** / **`+51.85 [+45.36, +57.58]`**; vs `Pure GDN` statistical parity (`+3.57 [-1.55, +8.38]` / `+1.96 [-3.69, +6.99]`); vs `nGPT` `-27.90 [-33.19, -22.59]` / `-29.33 [-36.64, -21.10]`.
   - Indep. `8K` Long Docs (28 docs, strictly 0 cross-val and 0 internal `stride=1` 16-gram overlaps): MindCell ranks **#1 of all 5 models** under full 8K input, significantly beating `Pure GDN` by **`+34.37 [+9.84, +59.78] mnat/tok`** (`71.4%` win), `GDN+SWA` by `+96.00`, `nGPT` by `+247.82`, and `Llama` by `+428.98`. Against `nGPT` truncated to its `2K` training window (`26.312` on Clean-28; `21.602` on Val-40), differences are not statistically significant (`-12.59 [-40.70, +14.75]` on Clean-28; `-17.62 [-37.52, +0.18]` on Val-40).
-- **Baseline Implementation Disclosure**: `Gated DeltaNet (Pure, Matched-Kernel)` shares the same Triton WY-Delta kernel with $\alpha = \sigma(x),\;\beta = 2\sigma(y)$ (differing in decay parameterization from upstream FLA defaults); `nGPT-Llama` is a local hyperspherical Llama variant trained with standard AdamW without per-step weight-matrix renormalization projection.
+- **Baseline Implementation Disclosure**: `Gated DeltaNet (Pure, Matched-Kernel)` shares the same Triton WY-Delta kernel with `α = σ(x), β = 2σ(y)` (differing in decay parameterization from upstream FLA defaults); `nGPT-Llama` is a local hyperspherical Llama variant trained with standard AdamW without per-step weight-matrix renormalization projection.
 
 ### 2. Official EleutherAI `lm-evaluation-harness` (`v0.4.13`, Zero-Shot 9 Tasks, `350M`)
 
@@ -54,7 +54,7 @@ All three aggregation rules are reported transparently (`Mixed8`: harness defaul
 
 All variants match parameters within `0.093%` (`51.33M–51.39M`) with verified `0.00e+00` causal leak on paired block-shuffled streams (`seeds ∈ {2026, 2027, 2028}`, `lr=2.5e-3`). The `Shift=0` and `Shift=2` controls copy **bit-identical step-0 weights (`max|ΔW₀| = 0.00e+00`)** from `Full MindCell (shift=1)`:
 
-| Variant | ValMacro PPL (3-Seed) ↓ | Degradation $\Delta$ vs Full | Paired $t$ (`df=2`) | Two-Sided $p$ |
+| Variant | ValMacro PPL (3-Seed) ↓ | Degradation Δ vs Full | Paired $t$ (`df=2`) | Two-Sided $p$ |
 |---|---:|---:|---:|---:|
 | **`Full MindCell v7.2 (shift=1)`** | **`33.088 ± 0.234`** | Baseline | — | — |
 | `HGB → iso-param SwiGLU (h=788)` | `33.876 ± 0.474` | `+0.789 ± 0.534` *(3/3 directional)* | `+2.56` | `0.125` |
@@ -71,7 +71,7 @@ A sharp **V-shaped resonance valley (`47.80 ↘ 33.09 ↗ 42.79`)** holds on 3/3
 
 Evaluating identical tail-256 targets (`pos 7936..8191`, strictly `1,792` tokens after the `6144` boundary — `> 2.4×` the 24-layer `W=32` theoretical receptive field `745`):
 
-| Constant-State `350M` Model | Surgical Intervention at `pos=6144` | **Val-40 $\Delta$NLL (`mnat`, 95% CI)** | **Clean-28 $\Delta$NLL (`mnat`, 95% CI)** |
+| Constant-State `350M` Model | Surgical Intervention at `pos=6144` | **Val-40 ΔNLL (`mnat`, 95% CI)** | **Clean-28 ΔNLL (`mnat`, 95% CI)** |
 |---|---|---:|---:|
 | **`MindCell v7.2` (Ours)** | `k_prev`-only reset *(leave `S` intact)* | `-0.10 [-0.46, +0.25]` *(exact zero)* | `+0.19 [-0.23, +0.60]` *(exact zero)* |
 | **`MindCell v7.2` (Ours)** | **`S`-only reset** *(leave `k_prev` intact)* | **`+22.89 [+14.32, +32.45]`** | **`+24.18 [+14.55, +34.99]`** |
