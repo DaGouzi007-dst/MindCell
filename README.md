@@ -32,7 +32,7 @@ All five `350M` models share the GPT-2 BPE tokenizer (`50,304` padded vocab), id
 - **Main-Table-Consistent Paired Bootstrap 95% CIs (`rival - MindCell`, `> 0` favors MindCell; token-weighted within domain, equal across 4 domains, 10,000 resamples)**:
   - Held-out 4-Domain (444 docs / 410 strict `stride=1` cross-val & internal deduped subset): vs `Modern Llama` `+22.12 [+16.49, +28.17]` / `+17.62 [+10.48, +26.22] mnat/tok`; vs `GDN+SWA` `+53.93 [+47.98, +59.75]` / `+51.85 [+45.36, +57.58]`; vs `Pure GDN` no significant macro difference (`+3.57 [-1.55, +8.38]` / `+1.96 [-3.69, +6.99]`; on 444 docs MindCell leads FineMath `+23.35 [+14.64, +32.60]` and Code `+25.64 [+9.32, +41.02]`, while on the 410-doc strict subset FineMath remains `+23.68 [+15.00, +33.03]` and Code `N=28` crosses zero at `+18.84 [-0.48, +34.97]`); vs `nGPT` `-27.90 [-33.19, -22.59]` / `-29.33 [-36.64, -21.10]`.
   - Held-out `8K` (28 docs; 0 cross-val and 0 internal `stride=1` 16-gram overlaps): MindCell ranks #1 under full 8K input (`+34.37 [+9.84, +59.78] mnat/tok` vs `Pure GDN`, decomposing into `+17.29` Last-2K baseline + `+17.08 [+9.90, +25.14]` extra-context gain). Against `nGPT` truncated to its `2K` window (`26.312` on Held-out-28; `22.019` on Val-40 vs MindCell-8K `22.411`), paired differences span zero (`-12.59 [-40.70, +14.75]` and `-17.62 [-37.52, +0.18]`).
-- **Overlap Screening Disclosure**: Training-test overlap was screened using strided 16-gram matching (`stride=8` short, `stride=16` long) with a low-diversity filter skipping windows with `<8` distinct tokens. Exhaustive `stride=1` verification was available for validation-test and internal test overlap only.
+- **Overlap Screening Disclosure**: Training-test overlap was screened using strided 16-gram matching (`stride=8` short, `stride=16` long) with a low-diversity filter skipping windows with `<8` distinct tokens. Exhaustive `stride=1` verification was available for validation-test and internal test overlap only. Note that the legacy `"zero_overlap_16gram": true` metadata flag inside the bundled held-out evaluation JSON reflects only that initial strided/low-diversity screening; exact `stride=1` cross-validation and internal overlap indices are provided in `results_sanitized/strict_410_keep_indices.json`.
 - **Training Throughput Note**: RTX 5090 end-to-end throughput (`+8.1%` vs our Pure GDN baseline) reflects the reported configurations, which differ in micro-batch (`8x16` vs `4x32`), fused chunked cosine CE vs full logits+CE, read-first vs write-first WY, and sequence length (`2048` vs padded `2080`).
 
 ### 2. Official EleutherAI `lm-eval` (`v0.4.13`, Zero-Shot 9 Tasks, `350M`)
@@ -98,19 +98,20 @@ All 5 frozen trained 350M checkpoints benchmarked on FineWeb-Edu (`1` warmup + `
 
 ---
 
-## Quick Start & Reproduction
+## Reproducibility Scope & Quick Start
 
-Pretrained checkpoints (`350M` base & `125M` chat-SFT) are hosted on Hugging Face: **[Tifei/MindCell-350M](https://huggingface.co/Tifei/MindCell-350M)**.
+**What runs completely standalone (all standalone tests and stats recomputation run without external downloads; pretrained checkpoints are on [Hugging Face](https://huggingface.co/Tifei/MindCell-350M)):**
+1. Full MindCell model architecture + custom Triton kernels (`mindcell/`). Note that `build_mindcell_v72("350m")` defaults to `(s_init=12.0, s_mul=16.0, sphere_alpha_init=0.06)`; to instantiate the exact paper 350M training configuration from scratch, pass `build_mindcell_v72("350m", s_init=24.0, s_mul=24.0, sphere_alpha_init=0.08)` (`load_mindcell_checkpoint()` restores these automatically from saved `hparams`).
+2. Standalone smoke test (`scripts/smoke_repro.py`): checks parameter counts, future-token masking (`causal_leak < 1e-5`), numerical consistency between full-sequence, chunked-prefill, and single-step decoding (`< 5e-4`), and `1K->16K` constant-state scaling.
+3. Raw-array statistical verification (`scripts/reproduce_paper_stats.py` + `results_sanitized/`): recomputes from raw per-document, per-seed, and per-trial arrays (with automated tolerance assertions returning non-zero exit code on mismatch) Table 1 (444-doc & 410-doc held-out CIs via `strict_410_keep_indices.json`, plus Held-out 8K decomposition), Table 3 (50M 3-seed paired `t`-tests), Table 4 (350M decoupled `S-only`/`k_prev-only`/`Wrong-S` CIs and DiDs; up to `0.01 mnat` export rounding), and Table 5 (5-trial median & IQR decode throughput and 64K TTFT). Original Val4 PPLs, `lm-eval` scores, and 13-gram corpus counts require raw weights or the 1.09B corpus (not bundled here) and are archived summaries.
 
 ```bash
-git clone https://github.com/DaGouzi007-dst/MindCell.git
-cd MindCell
-pip install -r requirements.txt huggingface_hub
+pip install -r requirements.txt
 
-# 1. Standalone architecture & Triton kernel self-test (no checkpoint needed)
+# 1. Standalone smoke test (future-token masking, chunk/step consistency, O(1) cache)
 python scripts/smoke_repro.py --tier 50m
 
-# 2. Independently recompute all tables, Bootstrap CIs, t-tests, and DiDs from bundled logs
+# 2. Recompute Tables 1 (444/410 & 8K), 3, 4, and 5 from raw bundled arrays with assertions
 python scripts/reproduce_paper_stats.py
 
 # 3. Download & verify the frozen 350M checkpoint (strict=True)
