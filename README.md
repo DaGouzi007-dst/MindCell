@@ -88,7 +88,7 @@ Resetting `S` alone recovered ~99% of the mean truncation loss (`22.89/23.14` an
 
 ![350M Real-Weight Streaming Decode Throughput](assets/fig4_context_scaling_1k_64k.png)
 
-All 5 frozen trained 350M checkpoints benchmarked on FineWeb-Edu (`1` warmup + `5` timed trials, `48` decoded tokens, `median [IQR]`). During `64K` prefill, MindCell projects last-token logits once per `2K` chunk (`32` projections) vs once at the end for baselines:
+All 5 frozen trained 350M checkpoints benchmarked on FineWeb-Edu (`1` warmup + `5` timed trials, `48` decoded tokens, `median [IQR]`). During `64K` prefill, MindCell projects last-token logits once per `2K` chunk (`32` projections) vs once at the end for baselines: Language modeling quality was evaluated up to `8K` tokens; the `64K` benchmark verifies streaming execution stability, memory footprint, and throughput.
 
 | `350M` Trained Model | Per-Seq Persistent State | Peak VRAM @ `64K` | Decode @ `16K` | Decode @ `64K` | TTFT @ `64K` |
 |---|---:|---:|---:|---:|---:|
@@ -108,7 +108,9 @@ All 5 frozen trained 350M checkpoints benchmarked on FineWeb-Edu (`1` warmup + `
 3. Raw-array statistical verification (`scripts/reproduce_paper_stats.py` + `results_sanitized/`): recomputes from raw per-document, per-seed, and per-trial arrays (with automated tolerance assertions returning non-zero exit code on mismatch) Table 1 (444-doc & 410-doc held-out CIs via `strict_410_keep_indices.json`, plus Held-out 8K decomposition), Table 3 (50M 3-seed paired `t`-tests), Table 4 (350M decoupled `S-only`/`k_prev-only`/`Wrong-S` CIs and DiDs; up to `0.01 mnat` export rounding), and Table 5 (5-trial median & IQR decode throughput and 64K TTFT). Original Val4 PPLs, `lm-eval` scores, and 13-gram corpus counts require raw weights or the 1.09B corpus (not bundled here) and are archived summaries.
 
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/DaGouzi007-dst/MindCell.git
+cd MindCell
+pip install -r requirements.txt huggingface_hub
 
 # 1. Standalone smoke test (future-token masking, chunk/step consistency, O(1) cache)
 python scripts/smoke_repro.py --tier 50m
