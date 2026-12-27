@@ -4,6 +4,8 @@
 
 **Unifying Local Attention and Associative Memory in a Single Hyperspherical Residual Block**
 
+![MindCell Architecture Overview](assets/fig0_architecture.png)
+
 MindCell replaces the standard two-sublayer Transformer block (`Attention + SwiGLU FFN`, `O(L)` KV cache, `ShortConv1d`, `SiLU`/`GELU`) with a **single homogeneous residual block on the unit L2 hypersphere**:
 
 1. **No Separate FFN Sublayer & No `ShortConv1d`**: Every layer applies one normalized channel-wise hyperspherical update combining local sliding-window attention (`W = 32`), an `O(1)` read-before-write Householder-like WY-Delta associative state (`S`, tied Q/K with `shift=1` one-step write-key alignment `k_t = q_{t-1}`), and a cubic trilinear mixing core (`u * v * (1 + d_g)`).
