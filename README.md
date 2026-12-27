@@ -88,7 +88,7 @@ Resetting `S` alone recovered ~99% of the mean truncation loss (`22.89/23.14` an
 
 ![350M Real-Weight Streaming Decode Throughput](assets/fig4_context_scaling_1k_64k.png)
 
-All 5 frozen trained 350M checkpoints benchmarked on FineWeb-Edu (`1` warmup + `5` timed trials, `48` decoded tokens, `median [IQR]`). During `64K` prefill, MindCell projects last-token logits once per `2K` chunk (`32` projections) vs once at the end for baselines: Language modeling quality was evaluated up to `8K` tokens; the `64K` benchmark verifies streaming execution stability, memory footprint, and throughput.
+All 5 frozen trained 350M checkpoints benchmarked on FineWeb-Edu (`1` warmup + `5` timed trials, `48` decoded tokens, `median [IQR]`). During `64K` prefill, MindCell projects last-token logits once per `2K` chunk (`32` projections) vs once at the end for baselines. Language modeling quality was evaluated up to `8K` tokens; the `64K` benchmark verifies streaming execution stability, memory footprint, and throughput:
 
 | `350M` Trained Model | Per-Seq Persistent State | Peak VRAM @ `64K` | Decode @ `16K` | Decode @ `64K` | TTFT @ `64K` |
 |---|---:|---:|---:|---:|---:|
