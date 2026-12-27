@@ -1,0 +1,438 @@
+{
+  "stride1_16gram_audit": {
+    "fineweb_edu": {
+      "total_docs": 128,
+      "cross_val_16gram_stride1_hits": 0,
+      "internal_16gram_stride1_hits": 0,
+      "union_flagged": 0,
+      "remaining_strict_docs": 128
+    },
+    "cosmopedia": {
+      "total_docs": 128,
+      "cross_val_16gram_stride1_hits": 0,
+      "internal_16gram_stride1_hits": 0,
+      "union_flagged": 0,
+      "remaining_strict_docs": 128
+    },
+    "finemath": {
+      "total_docs": 128,
+      "cross_val_16gram_stride1_hits": 2,
+      "internal_16gram_stride1_hits": 0,
+      "union_flagged": 2,
+      "remaining_strict_docs": 126
+    },
+    "code_edu": {
+      "total_docs": 60,
+      "cross_val_16gram_stride1_hits": 16,
+      "internal_16gram_stride1_hits": 26,
+      "union_flagged": 32,
+      "remaining_strict_docs": 28
+    },
+    "short_docs_total": {
+      "total_docs": 444,
+      "cross_val_hits": 18,
+      "internal_hits": 26,
+      "union_flagged": 34,
+      "remaining_strict_docs": 410
+    },
+    "long_docs_8k": {
+      "total_docs": 28,
+      "cross_val_16gram_stride1_hits": 0,
+      "internal_16gram_stride1_hits": 0
+    }
+  },
+  "main_table_consistent_444_docs": {
+    "gdn_pure_official_minus_mindcell_v72": {
+      "ref_macro_ppl": 10.353,
+      "other_macro_ppl": 10.39,
+      "macro_diff_mnat": 3.572,
+      "macro_ci95_lo": -1.553,
+      "macro_ci95_hi": 8.384,
+      "per_domain": {
+        "fineweb_edu": {
+          "n_docs": 128,
+          "ref_ppl": 24.013,
+          "other_ppl": 23.872,
+          "diff_mnat": -5.89,
+          "ci95_lo": -10.994,
+          "ci95_hi": -0.866
+        },
+        "cosmopedia": {
+          "n_docs": 128,
+          "ref_ppl": 10.208,
+          "other_ppl": 9.918,
+          "diff_mnat": -28.813,
+          "ci95_lo": -34.887,
+          "ci95_hi": -22.755
+        },
+        "finemath": {
+          "n_docs": 128,
+          "ref_ppl": 10.761,
+          "other_ppl": 11.016,
+          "diff_mnat": 23.349,
+          "ci95_lo": 14.641,
+          "ci95_hi": 32.598
+        },
+        "code_edu": {
+          "n_docs": 60,
+          "ref_ppl": 4.355,
+          "other_ppl": 4.468,
+          "diff_mnat": 25.641,
+          "ci95_lo": 9.325,
+          "ci95_hi": 41.023
+        }
+      }
+    },
+    "gated_deltanet_swa_minus_mindcell_v72": {
+      "ref_macro_ppl": 10.353,
+      "other_macro_ppl": 10.926,
+      "macro_diff_mnat": 53.928,
+      "macro_ci95_lo": 47.983,
+      "macro_ci95_hi": 59.75,
+      "per_domain": {
+        "fineweb_edu": {
+          "n_docs": 128,
+          "ref_ppl": 24.013,
+          "other_ppl": 25.059,
+          "diff_mnat": 42.637,
+          "ci95_lo": 36.361,
+          "ci95_hi": 49.04
+        },
+        "cosmopedia": {
+          "n_docs": 128,
+          "ref_ppl": 10.208,
+          "other_ppl": 10.59,
+          "diff_mnat": 36.749,
+          "ci95_lo": 30.416,
+          "ci95_hi": 42.886
+        },
+        "finemath": {
+          "n_docs": 128,
+          "ref_ppl": 10.761,
+          "other_ppl": 11.527,
+          "diff_mnat": 68.692,
+          "ci95_lo": 58.737,
+          "ci95_hi": 79.215
+        },
+        "code_edu": {
+          "n_docs": 60,
+          "ref_ppl": 4.355,
+          "other_ppl": 4.659,
+          "diff_mnat": 67.632,
+          "ci95_lo": 48.074,
+          "ci95_hi": 86.632
+        }
+      }
+    },
+    "ngpt_llama_minus_mindcell_v72": {
+      "ref_macro_ppl": 10.353,
+      "other_macro_ppl": 10.068,
+      "macro_diff_mnat": -27.896,
+      "macro_ci95_lo": -33.186,
+      "macro_ci95_hi": -22.585,
+      "per_domain": {
+        "fineweb_edu": {
+          "n_docs": 128,
+          "ref_ppl": 24.013,
+          "other_ppl": 23.806,
+          "diff_mnat": -8.641,
+          "ci95_lo": -14.6,
+          "ci95_hi": -2.851
+        },
+        "cosmopedia": {
+          "n_docs": 128,
+          "ref_ppl": 10.208,
+          "other_ppl": 10.08,
+          "diff_mnat": -12.628,
+          "ci95_lo": -18.688,
+          "ci95_hi": -6.306
+        },
+        "finemath": {
+          "n_docs": 128,
+          "ref_ppl": 10.761,
+          "other_ppl": 10.1,
+          "diff_mnat": -63.456,
+          "ci95_lo": -76.339,
+          "ci95_hi": -50.808
+        },
+        "code_edu": {
+          "n_docs": 60,
+          "ref_ppl": 4.355,
+          "other_ppl": 4.239,
+          "diff_mnat": -26.861,
+          "ci95_lo": -41.396,
+          "ci95_hi": -12.585
+        }
+      }
+    },
+    "llama_minus_mindcell_v72": {
+      "ref_macro_ppl": 10.353,
+      "other_macro_ppl": 10.584,
+      "macro_diff_mnat": 22.121,
+      "macro_ci95_lo": 16.492,
+      "macro_ci95_hi": 28.166,
+      "per_domain": {
+        "fineweb_edu": {
+          "n_docs": 128,
+          "ref_ppl": 24.013,
+          "other_ppl": 25.052,
+          "diff_mnat": 42.342,
+          "ci95_lo": 36.791,
+          "ci95_hi": 47.784
+        },
+        "cosmopedia": {
+          "n_docs": 128,
+          "ref_ppl": 10.208,
+          "other_ppl": 10.713,
+          "diff_mnat": 48.223,
+          "ci95_lo": 42.188,
+          "ci95_hi": 54.507
+        },
+        "finemath": {
+          "n_docs": 128,
+          "ref_ppl": 10.761,
+          "other_ppl": 10.554,
+          "diff_mnat": -19.503,
+          "ci95_lo": -32.552,
+          "ci95_hi": -6.88
+        },
+        "code_edu": {
+          "n_docs": 60,
+          "ref_ppl": 4.355,
+          "other_ppl": 4.431,
+          "diff_mnat": 17.423,
+          "ci95_lo": 0.622,
+          "ci95_hi": 35.816
+        }
+      }
+    }
+  },
+  "main_table_consistent_strict_deduped_docs": {
+    "gdn_pure_official_minus_mindcell_v72": {
+      "ref_macro_ppl": 10.264,
+      "other_macro_ppl": 10.284,
+      "macro_diff_mnat": 1.955,
+      "macro_ci95_lo": -3.687,
+      "macro_ci95_hi": 6.991,
+      "per_domain": {
+        "fineweb_edu": {
+          "n_docs": 128,
+          "ref_ppl": 24.013,
+          "other_ppl": 23.872,
+          "diff_mnat": -5.89,
+          "ci95_lo": -10.994,
+          "ci95_hi": -0.866
+        },
+        "cosmopedia": {
+          "n_docs": 128,
+          "ref_ppl": 10.208,
+          "other_ppl": 9.918,
+          "diff_mnat": -28.813,
+          "ci95_lo": -34.887,
+          "ci95_hi": -22.755
+        },
+        "finemath": {
+          "n_docs": 126,
+          "ref_ppl": 10.816,
+          "other_ppl": 11.075,
+          "diff_mnat": 23.681,
+          "ci95_lo": 14.998,
+          "ci95_hi": 33.034
+        },
+        "code_edu": {
+          "n_docs": 28,
+          "ref_ppl": 4.185,
+          "other_ppl": 4.265,
+          "diff_mnat": 18.844,
+          "ci95_lo": -0.477,
+          "ci95_hi": 34.969
+        }
+      }
+    },
+    "gated_deltanet_swa_minus_mindcell_v72": {
+      "ref_macro_ppl": 10.264,
+      "other_macro_ppl": 10.81,
+      "macro_diff_mnat": 51.849,
+      "macro_ci95_lo": 45.361,
+      "macro_ci95_hi": 57.582,
+      "per_domain": {
+        "fineweb_edu": {
+          "n_docs": 128,
+          "ref_ppl": 24.013,
+          "other_ppl": 25.059,
+          "diff_mnat": 42.637,
+          "ci95_lo": 36.361,
+          "ci95_hi": 49.04
+        },
+        "cosmopedia": {
+          "n_docs": 128,
+          "ref_ppl": 10.208,
+          "other_ppl": 10.59,
+          "diff_mnat": 36.749,
+          "ci95_lo": 30.416,
+          "ci95_hi": 42.886
+        },
+        "finemath": {
+          "n_docs": 126,
+          "ref_ppl": 10.816,
+          "other_ppl": 11.589,
+          "diff_mnat": 68.986,
+          "ci95_lo": 58.957,
+          "ci95_hi": 79.84
+        },
+        "code_edu": {
+          "n_docs": 28,
+          "ref_ppl": 4.185,
+          "other_ppl": 4.44,
+          "diff_mnat": 59.024,
+          "ci95_lo": 36.779,
+          "ci95_hi": 77.185
+        }
+      }
+    },
+    "ngpt_llama_minus_mindcell_v72": {
+      "ref_macro_ppl": 10.264,
+      "other_macro_ppl": 9.967,
+      "macro_diff_mnat": -29.33,
+      "macro_ci95_lo": -36.64,
+      "macro_ci95_hi": -21.101,
+      "per_domain": {
+        "fineweb_edu": {
+          "n_docs": 128,
+          "ref_ppl": 24.013,
+          "other_ppl": 23.806,
+          "diff_mnat": -8.641,
+          "ci95_lo": -14.6,
+          "ci95_hi": -2.851
+        },
+        "cosmopedia": {
+          "n_docs": 128,
+          "ref_ppl": 10.208,
+          "other_ppl": 10.08,
+          "diff_mnat": -12.628,
+          "ci95_lo": -18.688,
+          "ci95_hi": -6.306
+        },
+        "finemath": {
+          "n_docs": 126,
+          "ref_ppl": 10.816,
+          "other_ppl": 10.148,
+          "diff_mnat": -63.799,
+          "ci95_lo": -76.791,
+          "ci95_hi": -51.038
+        },
+        "code_edu": {
+          "n_docs": 28,
+          "ref_ppl": 4.185,
+          "other_ppl": 4.052,
+          "diff_mnat": -32.255,
+          "ci95_lo": -56.794,
+          "ci95_hi": -2.9
+        }
+      }
+    },
+    "llama_minus_mindcell_v72": {
+      "ref_macro_ppl": 10.264,
+      "other_macro_ppl": 10.446,
+      "macro_diff_mnat": 17.618,
+      "macro_ci95_lo": 10.479,
+      "macro_ci95_hi": 26.219,
+      "per_domain": {
+        "fineweb_edu": {
+          "n_docs": 128,
+          "ref_ppl": 24.013,
+          "other_ppl": 25.052,
+          "diff_mnat": 42.342,
+          "ci95_lo": 36.791,
+          "ci95_hi": 47.784
+        },
+        "cosmopedia": {
+          "n_docs": 128,
+          "ref_ppl": 10.208,
+          "other_ppl": 10.713,
+          "diff_mnat": 48.223,
+          "ci95_lo": 42.188,
+          "ci95_hi": 54.507
+        },
+        "finemath": {
+          "n_docs": 126,
+          "ref_ppl": 10.816,
+          "other_ppl": 10.604,
+          "diff_mnat": -19.812,
+          "ci95_lo": -32.939,
+          "ci95_hi": -6.889
+        },
+        "code_edu": {
+          "n_docs": 28,
+          "ref_ppl": 4.185,
+          "other_ppl": 4.184,
+          "diff_mnat": -0.282,
+          "ci95_lo": -24.367,
+          "ci95_hi": 30.144
+        }
+      }
+    }
+  },
+  "difference_in_differences_and_last2k_controls": {
+    "val40_DiD_Delta_memory_MC_minus_PureGDN_mnat": {
+      "mean": 17.811,
+      "std": 22.361,
+      "se": 3.536,
+      "ci95_lo": 11.14,
+      "ci95_hi": 25.001,
+      "t_stat": 5.04,
+      "pct_positive": 77.5,
+      "n": 40
+    },
+    "val40_DiD_G_context_MC_minus_PureGDN_mnat": {
+      "mean": 18.059,
+      "std": 22.478,
+      "se": 3.554,
+      "ci95_lo": 11.381,
+      "ci95_hi": 25.259,
+      "t_stat": 5.08,
+      "pct_positive": 72.5,
+      "n": 40
+    },
+    "clean28_DiD_Delta_memory_MC_minus_PureGDN_mnat": {
+      "mean": 16.044,
+      "std": 20.22,
+      "se": 3.821,
+      "ci95_lo": 9.068,
+      "ci95_hi": 23.711,
+      "t_stat": 4.2,
+      "pct_positive": 78.6,
+      "n": 28
+    },
+    "clean28_DiD_G_context_MC_minus_PureGDN_mnat": {
+      "mean": 17.083,
+      "std": 20.923,
+      "se": 3.954,
+      "ci95_lo": 9.898,
+      "ci95_hi": 25.139,
+      "t_stat": 4.32,
+      "pct_positive": 78.6,
+      "n": 28
+    },
+    "val40_nGPT_Last2K_minus_MindCell_8K_mnat": {
+      "mean": -17.623,
+      "std": 61.467,
+      "se": 9.719,
+      "ci95_lo": -37.521,
+      "ci95_hi": 0.177,
+      "t_stat": -1.81,
+      "pct_positive": 35.0,
+      "n": 40
+    },
+    "clean28_nGPT_Last2K_minus_MindCell_8K_mnat": {
+      "mean": -12.588,
+      "std": 76.41,
+      "se": 14.44,
+      "ci95_lo": -40.704,
+      "ci95_hi": 14.751,
+      "t_stat": -0.87,
+      "pct_positive": 57.1,
+      "n": 28
+    }
+  }
+}

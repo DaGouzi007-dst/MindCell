@@ -676,71 +676,8 @@ def load_mindcell_checkpoint(
 
 
 if __name__ == "__main__":
-    from mindcell_v75_hypersphere import build_v75_variant
-
-    torch.manual_seed(2026)
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"=== [MindCell v7.2 Pure Standalone Audit ({dev})] ===", flush=True)
+    print("=== MindCell Standalone Parameter Check ===", flush=True)
     for t in ("50m", "125m", "350m"):
         m = build_mindcell_v72(t, use_triton=False)
         print(f"  [{t:4s}] params={m.param_count()}", flush=True)
-
-    if dev == "cuda":
-        # 1. Hot-load REAL Phase 22 Champion checkpoint & verify exact logit/loss parity!
-        ckpt = _V7_DIR.parent / "results" / "phase22_v75_50m" / "50m_v71_truesph_tok160M_s2026.pt"
-        m72 = build_mindcell_v72("50m", use_triton=True, triton_chunk_size=64).to(dev).eval()
-        m75 = build_v75_variant("v71_truesph", tier="50m", use_triton=True).to(dev).eval()
-        if ckpt.exists():
-            obj = torch.load(ckpt, map_location="cpu", weights_only=False)
-            sd = obj.get("state_dict") or obj.get("model") or obj
-            sd = {(k[len("_orig_mod."):] if k.startswith("_orig_mod.") else k): v for k, v in sd.items()}
-            m72.load_state_dict(sd, strict=True)
-            m75.load_state_dict(sd, strict=True)
-            print(f"  [CKPT HOT-LOAD] 100% strict=True match with {ckpt.name}!", flush=True)
-        else:
-            m72.load_state_dict(m75.state_dict(), strict=True)
-
-        ids = torch.randint(0, 50257, (2, 256), device=dev)
-        tgt = torch.randint(0, 50257, (2, 256), device=dev)
-        ids_b = ids.clone()
-        ids_b[:, 128:] = torch.randint(0, 50257, (2, 128), device=dev)
-
-        with torch.no_grad():
-            lo75 = m75(ids)
-            lo72 = m72(ids)
-            diff_ckpt = (lo75 - lo72).abs().max().item()
-            l75 = F.cross_entropy(lo75.view(-1, lo75.size(-1)), tgt.view(-1)).item()
-            l72 = m72.forward_loss(ids, tgt, chunk_size=128).item()
-
-            y1, c1 = m72.prefill(ids[:, :128])
-            y2, c2 = m72.prefill(ids[:, 128:], cache=c1)
-            chunk_diff = (torch.cat([y1, y2], dim=1) - lo72).abs().max().item()
-
-            _, cs = m72.prefill(ids[:, :255])
-            y_last, _ = m72.step(ids[:, 255:256], cs)
-            step_diff = (y_last - lo72[:, 255:256, :]).abs().max().item()
-
-            leak = (m72(ids)[:, :128] - m72(ids_b)[:, :128]).abs().max().item()
-            cache_kib = m72.cache_bytes(c2) / (2 * 1024.0)
-
-        print(
-            f"  [PARITY vs v75 Champ] logit_diff={diff_ckpt:.2e} | loss_diff={abs(l75-l72):.2e} (l75={l75:.4f}, l72={l72:.4f}) | "
-            f"chunk={chunk_diff:.2e} | step={step_diff:.2e} | leak={leak:.2e} | cache_B1={cache_kib:.1f} KiB",
-            flush=True,
-        )
-        assert diff_ckpt < 1e-3 and abs(l75 - l72) < 1e-4 and chunk_diff < 5e-4 and step_diff < 5e-4 and leak == 0.0
-
-        # 2. Zero graph-break check on forward_hidden + BF16 forward_loss backward!
-        m72.train()
-        expl = torch._dynamo.explain(m72.forward_hidden)(torch.randint(0, 50257, (2, 256), device=dev))
-        print(f"  [TORCH.COMPILE backbone] graphs={expl.graph_count} | graph_breaks={expl.graph_break_count}", flush=True)
-        assert expl.graph_break_count == 0
-
-        m72.zero_grad(set_to_none=True)
-        with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-            loss = m72.forward_loss(ids, tgt, chunk_size=128)
-        loss.backward()
-        all_fin = all(p.grad is not None and torch.isfinite(p.grad).all() for p in m72.parameters())
-        print(f"  [BF16 FUSED LOSS BWD] loss={loss.item():.4f} | all_finite={all_fin}", flush=True)
-        assert all_fin
-        print("=== ALL MINDCELL v7.2 PURE AUDITS PASSED (strict=True ckpt parity, 0 leak, 0 graph breaks!) ===", flush=True)
+    print("Run `python scripts/smoke_repro.py --tier 50m` for full causal/parity/state self-tests.")
