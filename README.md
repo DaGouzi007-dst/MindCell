@@ -58,7 +58,7 @@ All six configurations remain within `0.1%` of the full model (`51.33M–51.39M`
 | Variant | Local 3-Dom Val PPL (3-Seed) ↓ | Degradation Δ vs Full | Paired t (`df=2`, uncorrected) | Two-Sided p |
 |---|---:|---:|---:|---:|
 | **`Full MindCell (shift=1)`** | **`33.088 ± 0.234`** | Baseline | — | — |
-| `HGB -> iso-param SwiGLU (h=788)` | `33.876 ± 0.474` | `+0.789 ± 0.534` *(3/3 directional)* | `+2.56` | `0.125` |
+| `Trilinear -> iso-param SwiGLU (h=788)` | `33.876 ± 0.474` | `+0.789 ± 0.534` *(3/3 directional)* | `+2.56` | `0.125` |
 | `Remove W=32 Local Attn (r=912)` | `34.351 ± 0.377` | `+1.263 ± 0.558` *(3/3 directional)* | `+3.92` | `0.059` |
 | `Remove Assoc State S (r=784)` | `47.545 ± 0.376` | **`+14.458 ± 0.529`** (`+43.7%`) | **`+47.30`** | **`0.00045`** |
 | **`Shift = 0` (`q_t -> v_t`, matched init)** | **`47.803 ± 0.775`** | **`+14.716 ± 0.786`** (`+44.5%`) | **`+32.44`** | **`0.00095`** |
