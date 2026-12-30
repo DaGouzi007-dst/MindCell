@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "experiment": "hypersphere_vs_euclidean_50m_3seed",
+    "tokens_m": 32.0,
+    "seeds": [
+      2026,
+      2027,
+      2028
+    ],
+    "hardware": "RTX PRO 6000 (matched control)",
+    "note": "Raw 3-seed local 3-domain Val PPL and 8K extra-context gain reported in Table 3."
+  },
+  "variants": {
+    "full_v72": {
+      "seeds_ppl": [
+        32.419,
+        33.5,
+        32.941
+      ],
+      "mean_8k_ppl": 90.7,
+      "mean_g_ctx_mnat": 12.7
+    },
+    "euclidean_1sub_lr15": {
+      "seeds_ppl": [
+        37.757,
+        36.738,
+        37.147
+      ],
+      "mean_8k_ppl": 106.33,
+      "mean_g_ctx_mnat": 10.41
+    },
+    "euclidean_1sub_lr25": {
+      "seeds_ppl": [
+        36.76,
+        38.717,
+        36.395
+      ],
+      "mean_8k_ppl": 104.48,
+      "mean_g_ctx_mnat": 8.39
+    }
+  }
+}

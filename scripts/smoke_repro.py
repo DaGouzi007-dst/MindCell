@@ -25,7 +25,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from mindcell import build_mindcell, load_mindcell_checkpoint
+from mindcell import (
+    build_gdn_transfer,
+    build_mindcell,
+    load_mindcell_checkpoint,
+    measure_qk_cosine_layers,
+)
 
 
 def main() -> None:
@@ -127,7 +132,54 @@ def main() -> None:
     else:
         print("\n[4/5] Training smoke test skipped (checkpoint/large-tier mode).", flush=True)
 
-    print("\n[5/5] ALL STANDALONE VERIFICATION CHECKS PASSED!", flush=True)
+    # 6. Controlled two-sublayer Gated DeltaNet transfer variants (A/C/H/D/I) audit
+    print("\n[5/6] Gated DeltaNet Transfer Variants (A/C/H/D/I) Audit:", flush=True)
+    mC = build_gdn_transfer("C", tier="50m", seed=2026, device="cpu", use_triton=False)
+    mH = build_gdn_transfer("H", tier="50m", seed=2026, device="cpu", use_triton=False)
+    pC, pH = mC.param_count()["total_unique"], mH.param_count()["total_unique"]
+    assert pC == pH, f"C vs H parameter mismatch: {pC} vs {pH}"
+    max_other_diff = max(
+        (p1 - p2).abs().max().item()
+        for (n1, p1), (n2, p2) in zip(mC.named_parameters(), mH.named_parameters())
+        if "w_dk" not in n1
+    )
+    cos_C = sum(measure_qk_cosine_layers(mC)) / len(mC.blocks)
+    cos_H = sum(measure_qk_cosine_layers(mH)) / len(mH.blocks)
+    assert max_other_diff == 0.0, f"C vs H non-w_dk diff: {max_other_diff}"
+    assert abs(cos_H - 1.0) < 1e-4, f"H step-0 cosine should be 1.0, got {cos_H}"
+    assert all(blk.w_dk.weight is not blk.w_dq.weight for blk in mH.blocks)
+    print(f"  50M C vs H: params={pC:,d} (diff=0) | max|dW_other(0)|={max_other_diff:.2e} | cos_C={cos_C:+.4f}, cos_H={cos_H:+.4f}", flush=True)
+    del mC, mH
+
+    mD = build_gdn_transfer("D", tier="50m", seed=2026, device=device, use_triton=(device == "cuda")).eval()
+    for blk in mD.blocks:
+        blk.triton_tf32 = False
+    with torch.no_grad():
+        g_full = mD(ids)
+        g_pert = mD(ids_pert)
+        g_leak = (g_full[:, :64] - g_pert[:, :64]).abs().max().item()
+        g1, gc1 = mD.prefill(ids[:, :64])
+        g2, gc2 = mD.prefill(ids[:, 64:], cache=gc1)
+        g_chunk = (torch.cat([g1, g2], dim=1) - g_full).abs().max().item()
+        _, gc_step = mD.prefill(ids[:, :127])
+        g_last, _ = mD.step(ids[:, 127:128], gc_step)
+        g_step = (g_last - g_full[:, 127:128, :]).abs().max().item()
+        g_cache_mib = mD.cache_bytes(gc2) / (1024.0 ** 2)
+    print(
+        f"  50M GDN-D ({mD.param_count()['total_unique']:,d} params): "
+        f"causal_leak={g_leak:.2e} | chunk_diff={g_chunk:.2e} | step_diff={g_step:.2e} | state={g_cache_mib:.3f} MiB",
+        flush=True,
+    )
+    assert g_leak < 1e-5 and g_chunk < 5e-4 and g_step < 5e-4
+    del mD
+
+    mD350 = build_gdn_transfer("D", tier="350m", seed=2026, device="cpu", use_triton=False)
+    pD350 = mD350.param_count()["total_unique"]
+    assert pD350 == 327_207_808, f"Unexpected GDN-D 350M params: {pD350}"
+    print(f"  350M GDN-D params verified: {pD350:,d}", flush=True)
+    del mD350
+
+    print("\n[6/6] ALL STANDALONE VERIFICATION CHECKS PASSED!", flush=True)
 
 
 if __name__ == "__main__":
