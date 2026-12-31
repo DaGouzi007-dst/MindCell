@@ -9,7 +9,7 @@
 MindCell presents two complementary contributions:
 
 1. **Single-Sublayer Hyperspherical Architecture (No Separate FFN, No `ShortConv1d`, No Mixing-Core Activations)**: Every MindCell layer applies one normalized channel-wise update on the unit $L_2$ hypersphere combining local sliding-window attention (`W = 32`), an `O(1)` **read-before-write** Householder-like WY-Delta associative state (`S`, shared Q/K projections with `shift=1` one-step write-key alignment `k_t = q_{t-1}`), and an activation-free cubic trilinear mixing core (`u * v * (1 + d_g)`). Constant per-sequence persistent state at 350M is **`9.09 MiB`** (`3.00 MiB` BF16 `W=32` local KV + `6.00 MiB` FP32 `S` + `0.09 MiB` FP32 `k_prev`), streaming to `64K` tokens on an 8GB laptop GPU (`1,221 MiB` peak VRAM).
-2. **Transferable Read-Before-Write Mechanism (`GDN-D`) & Single-Factor Controls**: Inserting convolution-free (`NoConv`, dropping coupled `ShortConv1d+SiLU`) shared-QK **read-before-write** `shift=1` (structurally eliminating same-step read-back) into standard Euclidean two-sublayer Gated DeltaNet (`GDN-D`) strictly cuts parameters while improving PPL, long-range `S` utilization, and throughput across `50M × 75M` (3 seeds: `-16.2%` PPL, `-2.15M` params), `125M × 64M` (`-18.8%`, `-7.19M`), and full-scale `350M × 1.0B` (`327.2M`, `-25.5M` params, Clean-28 8K `26.399` vs `27.577`, `2.1–2.5x` higher `S-only` gain, `+21%` faster training, `+40%` faster `64K` decode at `91.8 tok/s` in `6.09 MiB`). Exact zero-parameter-diff controls (`C` vs `H`) further isolate step-0 Q/K initialization alignment (`-6.6%` at 50M, `p=0.0027`; `-8.7%` at 125M) and a coupled `ShortConv1d+SiLU` vs. state-utilization trade-off (`D` vs `I`).
+2. **Transferable Read-Before-Write Mechanism (`GDN-D`) & Single-Factor Controls**: Inserting convolution-free (`NoConv`, dropping coupled `ShortConv1d+SiLU`) shared-QK **read-before-write** `shift=1` (structurally eliminating same-step read-back) into standard Euclidean two-sublayer Gated DeltaNet (`GDN-D`) strictly cuts parameters while improving PPL, long-range `S` utilization, and throughput across `50M × 75M` (3 seeds: `-16.2%` PPL, `-2.15M` params), `125M × 64M` (`-18.8%`, `-7.19M`), and full-scale `350M × 1.0B` (`327.2M`, `-25.5M` params, Held-out-28 8K `26.399` vs `27.577`, `2.1–2.5x` higher `S-only` gain, `+21%` faster training, `+40%` faster `64K` decode at `91.8 tok/s` in `6.09 MiB`). Exact zero-parameter-diff controls (`C` vs `H`) further isolate step-0 Q/K initialization alignment (`-6.6%` at 50M, `p=0.0027`; `-8.7%` at 125M) and a coupled `ShortConv1d+SiLU` vs. state-utilization trade-off (`D` vs `I`).
 3. **Custom Hardware-Friendly Triton Kernels**: Five backbone `torch.library.custom_op` operators (`wy_delta_read_first_triton`, `local_window_attn_triton`, `fused_sphere_geodesic_update`, `fused_l2_normalize`, `fused_trilinear_hgb_gate` — linear projections run via cuBLAS GEMMs), a fused decode kernel (`assoc_step_one_triton`), and autograd-wrapped chunked cosine cross-entropy (`fused_chunked_cosine_ce`).
 
 ---
@@ -73,22 +73,31 @@ Replicating matched-init (`max|ΔW_0| = 0.00`) at **125M × 64M tokens** (`123.8
 
 Moving convolution-free shared-QK read-before-write `shift=1` into standard Euclidean two-sublayer Gated DeltaNet (matched-kernel implementation, SwiGLU FFN, no `W=32`, fixed `d_ff` per scale). `Conv` (`A`/`I`) denotes GDN's coupled `ShortConv1d(k=4)+SiLU` block on Q/K/V; `NoConv` (`C`/`H`/`D`) removes both. `C` vs `H` has **exact 0 parameter difference** (`max|ΔW_0| = 0` outside `W_k`), isolating step-0 alignment `W_k(0) := W_q(0)`:
 
+#### 50M × 75M (3 seeds `2026–2028`, `d_ff=1472`, Held-out-28 8K docs)
+
 | Two-Sublayer GDN Variant (Matched-Kernel) | Params | 2K PPL ↓ | 8K PPL ↓ | `S-only` (mnat) | `S-only ΔΔ vs A` | `Wrong-S` (mnat) | `cos(W_q, W_k)` |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| *50M × 75M (3 seeds `2026–2028`, `d_ff=1472`, 28 clean 8K docs):* | | | | | | | |
 | A: Base GDN (Conv, Untied, `shift=0`) | `51.28M` | `24.27 ± 0.60` | `90.56 ± 2.72` | `-0.7 ± 2.3` | — | `+4.7 ± 1.2` | `+0.001` |
 | C: NoConv, Untied-Rand, `shift=1` | `51.23M` | `22.11 ± 0.32` (-8.9%) | `79.81 ± 1.51` | `+7.1 ± 3.9` | `+7.7 ± 5.7` | `+17.9 ± 3.8` | `-0.019` |
 | H: NoConv, TiedInit-only, `shift=1` | `51.23M` | `20.66 ± 0.20` (-14.9%) | `73.75 ± 0.83` | `+12.7 ± 0.8` | `+13.3 ± 2.6` | **`+22.9 ± 1.4`** | `+0.537` |
 | **D: NoConv, Shared-QK, `shift=1`** | **`49.13M`** | `20.34 ± 0.17` (-16.2%) | **`72.46 ± 0.41`** | **`+13.7 ± 1.0`** | **`+14.4 ± 2.5`** | `+20.6 ± 1.9` | `1.000` |
 | I: Conv, Shared-QK, `shift=1` | `49.16M` | **`19.87 ± 0.09`** (-18.1%) | `72.91 ± 0.28` | `+9.3 ± 1.0` | `+9.9 ± 1.6` | `+13.8 ± 1.7` | `1.000` |
-| *125M × 64M (`seed=2026`, `d_ff=2176`, Val-40 8K docs):* | | | | | | | |
+
+#### 125M × 64M (`seed=2026`, `d_ff=2176`, Val-40 8K docs)
+
+| Two-Sublayer GDN Variant (Matched-Kernel) | Params | 2K PPL ↓ | 8K PPL ↓ | `S-only` (mnat) | `S-only ΔΔ vs A` | `Wrong-S` (mnat) | `cos(W_q, W_k)` |
+|---|---:|---:|---:|---:|---:|---:|---:|
 | A: Base GDN (Conv, Untied, `shift=0`) | `123.81M` | `23.27` | `85.37` | `+0.3` | — | `+2.1` | `-0.002` |
 | C: NoConv, Untied-Rand, `shift=1` | `123.70M` | `22.90` (-1.6%) | `83.59` | `+8.9` | `+8.64 [+4.42,+13.07]` | `+15.9` | `+0.058` |
 | H: NoConv, TiedInit-only, `shift=1` | `123.70M` | `20.92` (-10.1%) | `77.04` | `+9.8` | `+9.53 [+5.28,+14.05]` | `+21.0` | `+0.478` |
 | **D: NoConv, Shared-QK, `shift=1`** | **`116.62M`** | `18.90` (-18.8%) | `69.13` | **`+16.2`** | **`+15.92 [+10.19,+21.90]`** | **`+24.2`** | `1.000` |
 | I: Conv, Shared-QK, `shift=1` | `116.69M` | **`18.50`** (-20.5%) | **`68.46`** | `+6.3` | `+6.06 [+1.84,+10.15]` | `+14.4` | `1.000` |
-| *350M × 1.0B C2 stream (`seed=2026`, `d_ff=2880`, Held-out 444 & Clean-28 8K):* | | | | | | | |
-| A: Pure GDN (Conv, Untied, `shift=0`) | `352.68M` | `10.39` | `27.58` | `+8.0` | — | `+15.0` | — |
+
+#### 350M × 1.0B C2 stream (`seed=2026`, `d_ff=2880`, Held-out 444 & Held-out-28 8K)
+
+| Two-Sublayer GDN Variant (Matched-Kernel) | Params | 2K PPL ↓ | 8K PPL ↓ | `S-only` (mnat) | `S-only ΔΔ vs A` | `Wrong-S` (mnat) | `cos(W_q, W_k)` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A: Pure GDN (Conv, Untied, `shift=0`) | `352.68M` | `10.39` | `27.58` | `+8.0` | — | `+15.0` | `-0.004` |
 | **D: GDN-D (NoConv, Shared-QK, `shift=1`)** | **`327.21M`** | **`10.35`** (-0.4%) | **`26.40`** | **`+19.6`** | **`+11.68 [+4.56,+19.24]`** | **`+31.5`** | `1.000` |
 
 - **Key single-factor tests**: At 50M (3 seeds), `C → H` cuts 2K PPL across 3/3 seeds by `-6.56%` (`t = +19.09, p = 0.00273`), recovering **82.4%** of the `C → D` NLL gain (at 125M: `-8.66%`, recovering 47.2% of `C → D` NLL). Comparing `D` vs `I` isolates the coupled `ShortConv1d+SiLU` trade-off: `I` lowers 2K PPL (`p = 0.024` at 50M), but reduces 8K `S-only` gain by `-32.5%` at 50M (`t = +8.78, p = 0.0127`) and `-61.1%` at 125M (`DiD +9.86 [+6.17, +13.62]`).
